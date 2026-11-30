@@ -284,6 +284,35 @@ export function ThemeEditor({
             className="w-full rounded-xl border border-white/15 bg-black/60 p-3 text-sm text-white focus:border-[var(--gold-primary)] focus:outline-none"
           />
         </div>
+
+        <div className="grid gap-3 sm:grid-cols-2">
+          <div>
+            <label className="mb-1 block text-xs text-zinc-300">
+              Instagram (URL o @usuario)
+            </label>
+            <input
+              value={theme.instagramUrl ?? ""}
+              onChange={(e) =>
+                setTheme((prev) => ({ ...prev, instagramUrl: e.target.value }))
+              }
+              placeholder="https://instagram.com/la_s_joyeria"
+              className="h-10 w-full rounded-xl border border-white/15 bg-black/60 px-3 text-sm text-white focus:border-[var(--gold-primary)] focus:outline-none"
+            />
+          </div>
+          <div>
+            <label className="mb-1 block text-xs text-zinc-300">
+              TikTok (URL o @usuario)
+            </label>
+            <input
+              value={theme.tiktokUrl ?? ""}
+              onChange={(e) =>
+                setTheme((prev) => ({ ...prev, tiktokUrl: e.target.value }))
+              }
+              placeholder="https://www.tiktok.com/@la_s_joyeria"
+              className="h-10 w-full rounded-xl border border-white/15 bg-black/60 px-3 text-sm text-white focus:border-[var(--gold-primary)] focus:outline-none"
+            />
+          </div>
+        </div>
       </section>
 
       {feedback ? (

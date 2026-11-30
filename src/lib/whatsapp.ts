@@ -16,6 +16,22 @@ export function sanitizeWhatsAppNumber(raw: string): string {
   return raw.replace(/[^\d]/g, "");
 }
 
+export function normalizeSocialUrl(
+  raw: string | undefined,
+  platform: "instagram" | "tiktok"
+): string | null {
+  const val = raw?.trim();
+  if (!val) return null;
+  if (val.startsWith("http://") || val.startsWith("https://")) {
+    return val;
+  }
+  const handle = val.replace(/^@+/, "");
+  if (!handle) return null;
+  return platform === "instagram"
+    ? `https://instagram.com/${handle}`
+    : `https://www.tiktok.com/@${handle}`;
+}
+
 export function formatWeight(weight: number | null | undefined): string | null {
   if (weight === null || weight === undefined || Number.isNaN(weight)) {
     return null;

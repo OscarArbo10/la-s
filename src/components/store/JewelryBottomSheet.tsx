@@ -91,7 +91,7 @@ export function JewelryBottomSheet({
                 <div className="flex h-full w-full flex-col items-center justify-center bg-[radial-gradient(circle_at_center,rgba(229,184,59,0.2),transparent_70%)]">
                   <div className="relative h-28 w-36 overflow-hidden rounded-2xl border border-[var(--gold-primary)]/40 bg-black">
                     <Image
-                      src="/logo-la-s.jpg"
+                      src="/logo-la-s.png"
                       alt={product.name}
                       fill
                       sizes="144px"

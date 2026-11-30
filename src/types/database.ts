@@ -55,6 +55,8 @@ export interface ThemeConfig {
   heroTitle: string;
   heroSubtitle: string;
   promoBanner: string;
+  instagramUrl?: string;
+  tiktokUrl?: string;
 }
 
 export interface SiteSettings {

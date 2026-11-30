@@ -57,6 +57,8 @@ export const DEFAULT_THEME_CONFIG: ThemeConfig = {
   heroSubtitle:
     "Piezas seleccionadas en oro de 18k y plata ley 925 con asesoría directa y envíos asegurados.",
   promoBanner: "Envíos asegurados a todo el país • Atención personalizada por WhatsApp",
+  instagramUrl: "https://instagram.com/la_s_joyeria",
+  tiktokUrl: "https://www.tiktok.com/@la_s_joyeria",
 };
 
 export const DEMO_SETTINGS: SiteSettings = {

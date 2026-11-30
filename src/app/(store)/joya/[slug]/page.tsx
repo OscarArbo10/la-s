@@ -92,7 +92,7 @@ export default async function ProductDetailPage({
             <div className="flex h-full w-full flex-col items-center justify-center bg-[radial-gradient(circle_at_center,rgba(229,184,59,0.2),transparent_68%)] p-6">
               <div className="relative h-44 w-52 overflow-hidden rounded-3xl border border-[var(--gold-primary)]/45 bg-black shadow-[0_0_30px_-10px_var(--gold-primary)]">
                 <Image
-                  src="/logo-la-s.jpg"
+                  src="/logo-la-s.png"
                   alt={product.name}
                   fill
                   sizes="208px"

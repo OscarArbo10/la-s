@@ -16,7 +16,7 @@ export function LoginForm({ supabaseReady }: { supabaseReady: boolean }) {
       <div className="text-center">
         <div className="relative mx-auto h-24 w-28 overflow-hidden rounded-2xl border border-[var(--gold-primary)]/50 bg-black shadow-[0_0_24px_-8px_var(--gold-primary)]">
           <Image
-            src="/logo-la-s.jpg"
+            src="/logo-la-s.png"
             alt="Joyería La S"
             fill
             sizes="112px"

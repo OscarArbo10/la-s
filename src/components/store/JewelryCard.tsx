@@ -78,7 +78,7 @@ export function JewelryCard({
           <div className="relative flex h-full w-full flex-col items-center justify-center bg-[radial-gradient(circle_at_center,rgba(229,184,59,0.2),rgba(4,4,5,0.96)_70%)] p-4 text-center">
             <div className="relative h-24 w-28 overflow-hidden rounded-2xl border border-[var(--gold-primary)]/35 bg-black shadow-[0_0_24px_-8px_var(--gold-primary)]">
               <Image
-                src="/logo-la-s.jpg"
+                src="/logo-la-s.png"
                 alt={product.name}
                 fill
                 sizes="112px"

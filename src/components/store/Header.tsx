@@ -27,7 +27,7 @@ export function Header({ settings }: { settings: SiteSettings }) {
         <Link href="/" className="flex items-center gap-3 group">
           <div className="relative h-11 w-11 shrink-0 overflow-hidden rounded-full border border-[var(--gold-primary)]/60 bg-black shadow-[0_0_24px_-6px_var(--gold-primary)] transition group-hover:scale-105">
             <Image
-              src="/logo-la-s.jpg"
+              src="/logo-la-s.png"
               alt={settings.store_name}
               fill
               sizes="44px"

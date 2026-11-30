@@ -31,7 +31,7 @@ export function AdminNav({ storeName }: { storeName: string }) {
           <div className="flex items-center gap-2.5">
             <div className="relative h-9 w-9 overflow-hidden rounded-full border border-[var(--gold-primary)]/55 bg-black">
               <Image
-                src="/logo-la-s.jpg"
+                src="/logo-la-s.png"
                 alt={storeName}
                 fill
                 sizes="36px"
