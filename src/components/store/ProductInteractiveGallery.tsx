@@ -24,7 +24,7 @@ export function ProductInteractiveGallery({
 
   return (
     <div className="space-y-2.5">
-      <div className="relative aspect-[4/5] w-full overflow-hidden rounded-3xl border border-[var(--gold-muted)]/40 bg-[var(--bg-surface)]">
+      <div className="relative aspect-[4/5] max-h-[440px] w-full overflow-hidden rounded-3xl border border-[var(--gold-muted)]/40 bg-black">
         {showVideo && videoUrl ? (
           <video
             src={videoUrl}
@@ -33,7 +33,7 @@ export function ProductInteractiveGallery({
             loop
             muted
             playsInline
-            className="h-full w-full bg-black object-cover"
+            className="h-full w-full bg-black object-contain"
           />
         ) : currentUrl ? (
           <button
@@ -48,7 +48,7 @@ export function ProductInteractiveGallery({
               fill
               priority
               sizes="(max-width: 672px) 100vw, 672px"
-              className="object-cover transition duration-300 group-hover:scale-[1.02]"
+              className="object-contain p-1 transition duration-300 group-hover:scale-[1.02]"
             />
             <span className="absolute bottom-3 right-3 inline-flex items-center gap-1 rounded-full border border-[var(--gold-primary)]/40 bg-black/75 px-2.5 py-1 text-[11px] font-medium text-[var(--gold-light)] backdrop-blur-sm">
               <ZoomIn className="h-3.5 w-3.5 text-[var(--gold-primary)]" />
