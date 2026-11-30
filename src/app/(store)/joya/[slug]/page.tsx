@@ -5,15 +5,16 @@ import { notFound } from "next/navigation";
 import {
   ArrowLeft,
   Gem,
-  MessageCircle,
   Ruler,
   Scale,
   ShieldCheck,
   Sparkles,
 } from "lucide-react";
-import { getProductBySlug, getSiteSettings } from "@/lib/data";
+import { getProductBySlug, getRelatedProducts, getSiteSettings } from "@/lib/data";
 import { getSiteUrl } from "@/lib/supabase/config";
-import { buildProductWhatsAppUrl, formatPrice, formatWeight } from "@/lib/whatsapp";
+import { formatPrice, formatWeight } from "@/lib/whatsapp";
+import { ProductInteractiveGallery } from "@/components/store/ProductInteractiveGallery";
+import { ProductDetailActions } from "@/components/store/ProductDetailActions";
 
 export async function generateMetadata({
   params,
@@ -62,8 +63,8 @@ export default async function ProductDetailPage({
     notFound();
   }
 
+  const related = await getRelatedProducts(product, 3);
   const siteUrl = getSiteUrl();
-  const whatsappUrl = buildProductWhatsAppUrl(product, settings, siteUrl);
   const weight = formatWeight(product.weight_grams);
 
   return (
@@ -76,57 +77,15 @@ export default async function ProductDetailPage({
         Volver al catálogo
       </Link>
 
-      {/* Galería principal */}
-      <div className="mt-4 space-y-2.5">
-        <div className="relative aspect-[4/5] w-full overflow-hidden rounded-3xl border border-[var(--gold-muted)]/40 bg-[var(--bg-surface)]">
-          {product.images[0]?.url ? (
-            <Image
-              src={product.images[0].url}
-              alt={product.name}
-              fill
-              priority
-              sizes="(max-width: 672px) 100vw, 672px"
-              className="object-cover"
-            />
-          ) : (
-            <div className="flex h-full w-full flex-col items-center justify-center bg-[radial-gradient(circle_at_center,rgba(229,184,59,0.2),transparent_68%)] p-6">
-              <div className="relative h-44 w-52 overflow-hidden rounded-3xl border border-[var(--gold-primary)]/45 bg-black shadow-[0_0_30px_-10px_var(--gold-primary)]">
-                <Image
-                  src="/logo-la-s.png"
-                  alt={product.name}
-                  fill
-                  sizes="208px"
-                  className="object-contain p-2"
-                />
-              </div>
-              <span className="mt-3 font-mono text-xs tracking-widest text-[var(--gold-light)]/75">
-                {product.sku}
-              </span>
-            </div>
-          )}
-        </div>
-
-        {product.images.length > 1 ? (
-          <div className="grid grid-cols-4 gap-2">
-            {product.images.slice(1, 5).map((img, i) => (
-              <div
-                key={img.url + i}
-                className="relative aspect-square overflow-hidden rounded-xl border border-white/10 bg-black"
-              >
-                <Image
-                  src={img.url}
-                  alt={img.alt || `${product.name} vista ${i + 2}`}
-                  fill
-                  sizes="150px"
-                  className="object-cover"
-                />
-              </div>
-            ))}
-          </div>
-        ) : null}
+      <div className="mt-4">
+        <ProductInteractiveGallery
+          images={product.images}
+          videoUrl={product.video_url}
+          productName={product.name}
+          sku={product.sku}
+        />
       </div>
 
-      {/* Datos principales */}
       <div className="mt-5 space-y-4">
         <div className="flex items-center justify-between text-xs uppercase tracking-widest">
           <span className="text-[var(--gold-primary)]">
@@ -139,7 +98,7 @@ export default async function ProductDetailPage({
           <h1 className="font-editorial text-3xl font-bold text-white">
             {product.name}
           </h1>
-          <p className="mt-2 text-2xl font-bold text-[var(--gold-light)]">
+          <p className="mt-2 text-2xl font-bold royal-gold-text">
             {formatPrice(product.price, product.show_price)}
           </p>
         </div>
@@ -150,7 +109,6 @@ export default async function ProductDetailPage({
           </p>
         ) : null}
 
-        {/* Especificaciones técnicas */}
         <div className="rounded-2xl border border-[var(--gold-muted)]/35 bg-[var(--bg-surface)] p-4">
           <h2 className="text-xs font-semibold uppercase tracking-widest text-[var(--gold-primary)]">
             Especificaciones de la pieza
@@ -206,16 +164,50 @@ export default async function ProductDetailPage({
           </span>
         </div>
 
-        <a
-          href={whatsappUrl}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="flex min-h-[52px] w-full items-center justify-center gap-2 rounded-2xl gold-button px-5 text-sm font-bold"
-        >
-          <MessageCircle className="h-5 w-5" />
-          <span>Consultar por WhatsApp</span>
-        </a>
+        <ProductDetailActions
+          product={product}
+          settings={settings}
+          siteUrl={siteUrl}
+        />
       </div>
+
+      {/* También te puede gustar */}
+      {related.length > 0 ? (
+        <section className="mt-10 border-t border-[var(--gold-muted)]/30 pt-6">
+          <h2 className="font-editorial text-xl font-bold royal-gold-text">
+            También te puede gustar
+          </h2>
+          <div className="mt-3 grid grid-cols-3 gap-2.5">
+            {related.map((item) => (
+              <Link
+                key={item.id}
+                href={`/joya/${item.slug}`}
+                className="diamond-card overflow-hidden rounded-2xl p-2 transition hover:border-[var(--gold-primary)]"
+              >
+                <div className="relative aspect-[4/5] w-full overflow-hidden rounded-xl bg-black">
+                  <Image
+                    src={item.images[0]?.url || "/logo-la-s.png"}
+                    alt={item.name}
+                    fill
+                    sizes="180px"
+                    className={
+                      item.images[0]?.url
+                        ? "object-cover"
+                        : "object-contain p-2"
+                    }
+                  />
+                </div>
+                <p className="mt-2 truncate font-editorial text-xs font-semibold text-white">
+                  {item.name}
+                </p>
+                <p className="truncate text-[11px] font-bold text-[var(--gold-light)]">
+                  {formatPrice(item.price, item.show_price)}
+                </p>
+              </Link>
+            ))}
+          </div>
+        </section>
+      ) : null}
     </article>
   );
 }

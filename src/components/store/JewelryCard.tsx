@@ -3,9 +3,14 @@
 import Image from "next/image";
 import Link from "next/link";
 import { motion } from "framer-motion";
-import { Check, MessageCircle, Plus, Scale, Gem, Ruler } from "lucide-react";
+import { Check, Film, MessageCircle, Plus, Scale, Gem, Ruler } from "lucide-react";
 import type { Product, SiteSettings } from "@/types/database";
-import { buildProductWhatsAppUrl, formatPrice, formatWeight } from "@/lib/whatsapp";
+import {
+  buildProductWhatsAppUrl,
+  formatPrice,
+  formatWeight,
+  trackProductInquiry,
+} from "@/lib/whatsapp";
 import { useInquiryBag } from "./InquiryBagContext";
 import { DiamondFacet } from "./LuxuryOrnaments";
 
@@ -106,6 +111,11 @@ export function JewelryCard({
               Real
             </span>
           ) : null}
+          {product.video_url ? (
+            <span className="inline-flex items-center gap-1 rounded-full border border-white/25 bg-black/80 px-2 py-0.5 text-[10px] font-medium text-zinc-200 backdrop-blur-sm">
+              <Film className="h-2.5 w-2.5 text-[var(--gold-primary)]" />
+            </span>
+          ) : null}
         </div>
 
         {/* Botón rápido de bolsa */}
@@ -198,6 +208,7 @@ export function JewelryCard({
             href={whatsappUrl}
             target="_blank"
             rel="noopener noreferrer"
+            onClick={() => trackProductInquiry(product.id)}
             className="mt-2.5 flex min-h-[42px] w-full items-center justify-center gap-1.5 rounded-xl gold-button px-3 py-2 text-xs font-bold tracking-wide transition"
           >
             <MessageCircle className="h-4 w-4 shrink-0" />

@@ -42,7 +42,8 @@ export function formatWeight(weight: number | null | undefined): string | null {
 export function buildProductWhatsAppUrl(
   product: Product,
   settings: SiteSettings,
-  siteUrl?: string
+  siteUrl?: string,
+  selectedOptions?: Record<string, string>
 ): string {
   const phone = sanitizeWhatsAppNumber(settings.whatsapp_number);
   const priceLabel = formatPrice(product.price, product.show_price);
@@ -63,11 +64,36 @@ export function buildProductWhatsAppUrl(
   if (product.stone && product.stone.toLowerCase() !== "sin piedra") {
     lines.push(`• Piedra: ${product.stone}`);
   }
+  if (selectedOptions) {
+    Object.entries(selectedOptions).forEach(([key, val]) => {
+      if (val) lines.push(`• ${key}: ${val}`);
+    });
+  }
   lines.push(`• Precio ref.: ${priceLabel}`);
   if (productUrl) lines.push(`• Enlace: ${productUrl}`);
   lines.push("", "¿Me confirmas disponibilidad y detalles de entrega?");
 
   return `https://wa.me/${phone}?text=${encodeURIComponent(lines.join("\n"))}`;
+}
+
+export function trackProductInquiry(productId: number) {
+  if (typeof window === "undefined") return;
+  try {
+    const payload = JSON.stringify({ productId });
+    if (navigator.sendBeacon) {
+      const blob = new Blob([payload], { type: "application/json" });
+      navigator.sendBeacon("/api/inquiry", blob);
+    } else {
+      void fetch("/api/inquiry", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: payload,
+        keepalive: true,
+      });
+    }
+  } catch {
+    // Ignore tracking errors
+  }
 }
 
 export function buildBagWhatsAppUrl(

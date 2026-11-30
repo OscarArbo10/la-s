@@ -88,7 +88,7 @@ export function CatalogClient({
   );
 
   return (
-    <section className="mx-auto w-full max-w-3xl px-3.5 pb-28 sm:px-4">
+    <section className="mx-auto w-full max-w-3xl px-3.5 pb-10 sm:px-4">
       {/* Barra de filtros adhesiva */}
       <div className="sticky top-[64px] z-30 -mx-3.5 border-b border-[var(--gold-muted)]/25 bg-[#040405]/95 px-3.5 pb-3 pt-3 backdrop-blur-md sm:-mx-4 sm:px-4">
         <div className="flex items-center gap-2">

@@ -14,11 +14,19 @@ import {
   Plus,
   Check,
   ExternalLink,
+  Film,
 } from "lucide-react";
 import type { Product, SiteSettings } from "@/types/database";
-import { buildProductWhatsAppUrl, formatPrice, formatWeight } from "@/lib/whatsapp";
+import {
+  buildProductWhatsAppUrl,
+  formatPrice,
+  formatWeight,
+  trackProductInquiry,
+} from "@/lib/whatsapp";
 import { useInquiryBag } from "./InquiryBagContext";
 import { DiamondFacet, FiligreeDivider } from "./LuxuryOrnaments";
+import { ShareButton } from "./ShareButton";
+import { SizeGuideModal } from "./SizeGuideModal";
 
 interface JewelryBottomSheetProps {
   product: Product | null;
@@ -34,15 +42,34 @@ export function JewelryBottomSheet({
   onClose,
 }: JewelryBottomSheetProps) {
   const [activeImage, setActiveImage] = useState(0);
+  const [showVideo, setShowVideo] = useState(false);
+  const [guideOpen, setGuideOpen] = useState(false);
   const { hasItem, toggleItem } = useInquiryBag();
+
+  const [selectedOptions, setSelectedOptions] = useState<Record<string, string>>(
+    () => {
+      const init: Record<string, string> = {};
+      (product?.options ?? []).forEach((opt) => {
+        if (opt.values[0]) init[opt.label] = opt.values[0];
+      });
+      return init;
+    }
+  );
 
   if (!product) return null;
 
   const images = product.images ?? [];
+  const options = product.options ?? [];
   const currentUrl = images[activeImage]?.url ?? images[0]?.url;
   const inBag = hasItem(product.id);
   const weight = formatWeight(product.weight_grams);
-  const whatsappUrl = buildProductWhatsAppUrl(product, settings, siteUrl);
+  const whatsappUrl = buildProductWhatsAppUrl(
+    product,
+    settings,
+    siteUrl,
+    selectedOptions
+  );
+  const shareUrl = siteUrl ? `${siteUrl}/joya/${product.slug}` : "";
 
   return (
     <AnimatePresence>
@@ -79,7 +106,17 @@ export function JewelryBottomSheet({
 
           <div className="overflow-y-auto px-4 pb-6 pt-4 space-y-4">
             <div className="relative aspect-[4/3] w-full overflow-hidden rounded-2xl border border-[var(--gold-muted)]/40 bg-black">
-              {currentUrl ? (
+              {showVideo && product.video_url ? (
+                <video
+                  src={product.video_url}
+                  controls
+                  autoPlay
+                  loop
+                  muted
+                  playsInline
+                  className="h-full w-full object-cover"
+                />
+              ) : currentUrl ? (
                 <Image
                   src={currentUrl}
                   alt={product.name}
@@ -105,15 +142,18 @@ export function JewelryBottomSheet({
               )}
             </div>
 
-            {images.length > 1 ? (
+            {(images.length > 1 || product.video_url) ? (
               <div className="flex gap-2 overflow-x-auto no-scrollbar">
                 {images.map((img, index) => (
                   <button
                     key={img.url + index}
                     type="button"
-                    onClick={() => setActiveImage(index)}
+                    onClick={() => {
+                      setShowVideo(false);
+                      setActiveImage(index);
+                    }}
                     className={`relative h-14 w-14 shrink-0 overflow-hidden rounded-xl border transition ${
-                      index === activeImage
+                      !showVideo && index === activeImage
                         ? "border-[var(--gold-primary)]"
                         : "border-white/10 opacity-60"
                     }`}
@@ -127,6 +167,20 @@ export function JewelryBottomSheet({
                     />
                   </button>
                 ))}
+                {product.video_url ? (
+                  <button
+                    type="button"
+                    onClick={() => setShowVideo(true)}
+                    className={`flex h-14 w-14 shrink-0 flex-col items-center justify-center gap-0.5 rounded-xl border bg-black/70 text-[10px] font-semibold ${
+                      showVideo
+                        ? "border-[var(--gold-primary)] text-[var(--gold-light)]"
+                        : "border-white/15 text-zinc-300"
+                    }`}
+                  >
+                    <Film className="h-4 w-4 text-[var(--gold-primary)]" />
+                    Video
+                  </button>
+                ) : null}
               </div>
             ) : null}
 
@@ -148,6 +202,43 @@ export function JewelryBottomSheet({
               <p className="text-sm leading-relaxed text-zinc-300">
                 {product.description}
               </p>
+            ) : null}
+
+            {/* Selector de variantes */}
+            {options.length > 0 ? (
+              <div className="space-y-2.5 rounded-2xl border border-[var(--gold-muted)]/35 bg-black/45 p-3">
+                {options.map((opt) => (
+                  <div key={opt.label}>
+                    <span className="mb-1.5 block text-[11px] font-semibold uppercase tracking-wider text-[var(--gold-primary)]">
+                      {opt.label}
+                    </span>
+                    <div className="flex flex-wrap gap-1.5">
+                      {opt.values.map((val) => {
+                        const active = selectedOptions[opt.label] === val;
+                        return (
+                          <button
+                            key={val}
+                            type="button"
+                            onClick={() =>
+                              setSelectedOptions((prev) => ({
+                                ...prev,
+                                [opt.label]: val,
+                              }))
+                            }
+                            className={`rounded-full border px-3 py-1 text-xs font-semibold transition ${
+                              active
+                                ? "border-[var(--gold-primary)] bg-[var(--gold-primary)] text-black"
+                                : "border-white/15 bg-white/5 text-zinc-200"
+                            }`}
+                          >
+                            {val}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                ))}
+              </div>
             ) : null}
 
             <div className="grid grid-cols-2 gap-2.5 rounded-2xl border border-[var(--gold-muted)]/35 bg-black/50 p-3.5 text-xs">
@@ -198,17 +289,18 @@ export function JewelryBottomSheet({
                 href={whatsappUrl}
                 target="_blank"
                 rel="noopener noreferrer"
+                onClick={() => trackProductInquiry(product.id)}
                 className="flex min-h-[48px] w-full items-center justify-center gap-2 rounded-2xl gold-button px-4 py-3 text-sm font-bold"
               >
                 <MessageCircle className="h-5 w-5" />
                 <span>Consultar esta joya por WhatsApp</span>
               </a>
 
-              <div className="grid grid-cols-2 gap-2.5">
+              <div className="grid grid-cols-3 gap-2">
                 <button
                   type="button"
                   onClick={() => toggleItem(product)}
-                  className={`flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl border px-3 text-xs font-semibold transition ${
+                  className={`flex min-h-[42px] items-center justify-center gap-1 rounded-xl border px-2 text-xs font-semibold transition ${
                     inBag
                       ? "border-[var(--gold-primary)] bg-[var(--gold-primary)]/15 text-[var(--gold-light)]"
                       : "border-white/15 bg-white/5 text-zinc-200"
@@ -216,27 +308,55 @@ export function JewelryBottomSheet({
                 >
                   {inBag ? (
                     <>
-                      <Check className="h-4 w-4" /> En consulta
+                      <Check className="h-3.5 w-3.5" /> En bolsa
                     </>
                   ) : (
                     <>
-                      <Plus className="h-4 w-4" /> Sumar a bolsa
+                      <Plus className="h-3.5 w-3.5" /> Bolsa
                     </>
                   )}
                 </button>
 
-                <Link
-                  href={`/joya/${product.slug}`}
-                  className="flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl border border-white/15 bg-white/5 px-3 text-xs font-semibold text-zinc-200 hover:border-[var(--gold-primary)]/40"
+                <button
+                  type="button"
+                  onClick={() => setGuideOpen(true)}
+                  className="flex min-h-[42px] items-center justify-center gap-1 rounded-xl border border-white/15 bg-white/5 px-2 text-xs font-semibold text-zinc-200 hover:border-[var(--gold-primary)]/40"
                 >
-                  <ExternalLink className="h-4 w-4" />
-                  Abrir enlace
-                </Link>
+                  <Ruler className="h-3.5 w-3.5 text-[var(--gold-primary)]" />
+                  Tallas
+                </button>
+
+                <ShareButton
+                  title={product.name}
+                  text={`${product.name} — ${settings.store_name}`}
+                  url={shareUrl}
+                  className="px-2"
+                />
               </div>
+
+              <Link
+                href={`/joya/${product.slug}`}
+                className="inline-flex items-center justify-center gap-1.5 py-1 text-xs text-zinc-400 hover:text-[var(--gold-light)]"
+              >
+                <ExternalLink className="h-3.5 w-3.5" />
+                Ver ficha completa
+              </Link>
             </div>
           </div>
         </motion.div>
       </div>
+
+      <SizeGuideModal
+        open={guideOpen}
+        onClose={() => setGuideOpen(false)}
+        initialTab={
+          product.category?.slug === "anillos"
+            ? "anillos"
+            : product.category?.slug === "cadenas"
+              ? "cadenas"
+              : "pulseras"
+        }
+      />
     </AnimatePresence>
   );
 }

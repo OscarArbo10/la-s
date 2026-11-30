@@ -1,5 +1,14 @@
 import Link from "next/link";
-import { Gem, Palette, Plus, Star, Tags, CheckCircle2, AlertCircle } from "lucide-react";
+import {
+  Gem,
+  Palette,
+  Plus,
+  Tags,
+  CheckCircle2,
+  AlertCircle,
+  MessageCircle,
+  TrendingUp,
+} from "lucide-react";
 import { getCategories, getProducts, getSiteSettings } from "@/lib/data";
 
 export default async function AdminDashboardPage() {
@@ -10,8 +19,15 @@ export default async function AdminDashboardPage() {
   ]);
 
   const activeCount = products.filter((p) => p.is_active).length;
-  const featuredCount = products.filter((p) => p.is_featured).length;
   const soldOutCount = products.filter((p) => p.status === "sold_out").length;
+  const totalInquiries = products.reduce(
+    (sum, p) => sum + (p.inquiry_count ?? 0),
+    0
+  );
+
+  const topProducts = [...products]
+    .sort((a, b) => (b.inquiry_count ?? 0) - (a.inquiry_count ?? 0))
+    .slice(0, 5);
 
   return (
     <div className="space-y-6">
@@ -24,7 +40,6 @@ export default async function AdminDashboardPage() {
         </h1>
       </div>
 
-      {/* Métricas rápidas */}
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         <div className="rounded-2xl border border-white/10 bg-[var(--bg-surface)] p-4">
           <div className="flex items-center justify-between text-zinc-400">
@@ -42,12 +57,14 @@ export default async function AdminDashboardPage() {
           <p className="mt-2 text-2xl font-bold text-white">{activeCount}</p>
         </div>
 
-        <div className="rounded-2xl border border-white/10 bg-[var(--bg-surface)] p-4">
+        <div className="rounded-2xl border border-[var(--gold-muted)]/40 bg-[var(--bg-surface)] p-4">
           <div className="flex items-center justify-between text-zinc-400">
-            <span className="text-xs">Destacadas</span>
-            <Star className="h-4 w-4 text-[var(--gold-light)]" />
+            <span className="text-xs">Consultas WA</span>
+            <MessageCircle className="h-4 w-4 text-[var(--gold-light)]" />
           </div>
-          <p className="mt-2 text-2xl font-bold text-white">{featuredCount}</p>
+          <p className="mt-2 text-2xl font-bold royal-gold-text">
+            {totalInquiries}
+          </p>
         </div>
 
         <div className="rounded-2xl border border-white/10 bg-[var(--bg-surface)] p-4">
@@ -59,7 +76,6 @@ export default async function AdminDashboardPage() {
         </div>
       </div>
 
-      {/* Accesos rápidos pensados para celular */}
       <div className="grid gap-3 sm:grid-cols-3">
         <Link
           href="/admin/productos?new=1"
@@ -70,7 +86,7 @@ export default async function AdminDashboardPage() {
               Agregar nueva joya
             </p>
             <p className="mt-0.5 text-xs text-zinc-400">
-              Sube foto desde cámara, peso y material
+              Sube foto con recorte 4:5, video y variantes
             </p>
           </div>
           <span className="flex h-10 w-10 items-center justify-center rounded-full gold-button">
@@ -96,14 +112,48 @@ export default async function AdminDashboardPage() {
           className="flex items-center justify-between rounded-2xl border border-white/10 bg-[var(--bg-surface)] p-4 transition hover:border-[var(--gold-primary)]/40"
         >
           <div>
-            <p className="font-semibold text-white">Estilos y WhatsApp</p>
+            <p className="font-semibold text-white">Estilos y Redes</p>
             <p className="mt-0.5 text-xs text-zinc-400">
-              Cambia tonos dorados, banner y número
+              WhatsApp, Instagram, TikTok y tonos dorados
             </p>
           </div>
           <Palette className="h-5 w-5 text-[var(--gold-primary)]" />
         </Link>
       </div>
+
+      {/* Analítica de joyas más consultadas */}
+      {topProducts.length > 0 ? (
+        <section className="rounded-2xl border border-white/10 bg-[var(--bg-surface)] p-4">
+          <div className="flex items-center gap-2">
+            <TrendingUp className="h-4 w-4 text-[var(--gold-primary)]" />
+            <h2 className="text-xs font-semibold uppercase tracking-wider text-[var(--gold-light)]">
+              Joyas más consultadas por WhatsApp
+            </h2>
+          </div>
+
+          <div className="mt-3 divide-y divide-white/10">
+            {topProducts.map((item) => (
+              <div
+                key={item.id}
+                className="flex items-center justify-between gap-3 py-2.5 first:pt-0 last:pb-0 text-xs"
+              >
+                <div className="min-w-0">
+                  <p className="truncate font-semibold text-white">
+                    {item.name}
+                  </p>
+                  <p className="font-mono text-[11px] text-zinc-400">
+                    {item.sku} • {item.material}
+                  </p>
+                </div>
+                <span className="inline-flex shrink-0 items-center gap-1 rounded-full border border-[var(--gold-primary)]/40 bg-black/60 px-2.5 py-1 font-bold text-[var(--gold-light)]">
+                  <MessageCircle className="h-3 w-3 text-[var(--gold-primary)]" />
+                  {item.inquiry_count ?? 0}
+                </span>
+              </div>
+            ))}
+          </div>
+        </section>
+      ) : null}
     </div>
   );
 }

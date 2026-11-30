@@ -15,6 +15,18 @@ function normalizeThemeConfig(raw: Partial<ThemeConfig> | null | undefined): The
   };
 }
 
+function normalizeProduct(item: Product): Product {
+  return {
+    ...item,
+    weight_grams: item.weight_grams !== null ? Number(item.weight_grams) : null,
+    price: item.price !== null ? Number(item.price) : null,
+    images: Array.isArray(item.images) ? item.images : [],
+    options: Array.isArray(item.options) ? item.options : [],
+    video_url: item.video_url ?? null,
+    inquiry_count: typeof item.inquiry_count === "number" ? item.inquiry_count : 0,
+  };
+}
+
 export async function getSiteSettings(): Promise<SiteSettings> {
   if (!isSupabaseConfigured()) {
     return DEMO_SETTINGS;
@@ -95,12 +107,7 @@ export async function getProducts(includeInactive = false): Promise<Product[]> {
       return [];
     }
 
-    return (data as Product[]).map((item) => ({
-      ...item,
-      weight_grams: item.weight_grams !== null ? Number(item.weight_grams) : null,
-      price: item.price !== null ? Number(item.price) : null,
-      images: Array.isArray(item.images) ? item.images : [],
-    }));
+    return (data as Product[]).map(normalizeProduct);
   } catch {
     return [];
   }
@@ -124,13 +131,19 @@ export async function getProductBySlug(slug: string): Promise<Product | null> {
       return null;
     }
 
-    return {
-      ...(data as Product),
-      weight_grams: data.weight_grams !== null ? Number(data.weight_grams) : null,
-      price: data.price !== null ? Number(data.price) : null,
-      images: Array.isArray(data.images) ? data.images : [],
-    };
+    return normalizeProduct(data as Product);
   } catch {
     return null;
   }
+}
+
+export async function getRelatedProducts(
+  product: Product,
+  limit = 3
+): Promise<Product[]> {
+  const all = await getProducts(false);
+  const others = all.filter((p) => p.id !== product.id);
+  const sameCat = others.filter((p) => p.category_id === product.category_id);
+  const diffCat = others.filter((p) => p.category_id !== product.category_id);
+  return [...sameCat, ...diffCat].slice(0, limit);
 }

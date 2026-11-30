@@ -4,7 +4,12 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
-import type { ProductImage, ProductStatus, ThemeConfig } from "@/types/database";
+import type {
+  ProductImage,
+  ProductOption,
+  ProductStatus,
+  ThemeConfig,
+} from "@/types/database";
 
 async function requireAdmin() {
   if (!isSupabaseConfigured()) {
@@ -88,6 +93,8 @@ export interface ProductInput {
   is_featured: boolean;
   is_active: boolean;
   images: ProductImage[];
+  options?: ProductOption[];
+  video_url?: string | null;
 }
 
 const HEX_COLOR_RE = /^#[0-9a-fA-F]{6}$/;
@@ -134,6 +141,10 @@ export async function upsertProductAction(input: ProductInput) {
     is_featured: input.is_featured,
     is_active: input.is_active,
     images: input.images,
+    options: (input.options ?? []).filter(
+      (opt) => opt.label.trim() && opt.values.length > 0
+    ),
+    video_url: input.video_url?.trim() || null,
   };
 
   if (input.id) {

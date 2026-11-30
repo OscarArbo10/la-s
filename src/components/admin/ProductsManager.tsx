@@ -14,9 +14,16 @@ import {
   EyeOff,
   Loader2,
   ArrowUp,
+  Copy,
+  Film,
+  MessageCircle,
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
-import { compressImageToWebP, slugify } from "@/lib/image-compress";
+import {
+  compressImageToWebP,
+  cropAndCompressImageToWebP,
+  slugify,
+} from "@/lib/image-compress";
 import { formatPrice, formatWeight } from "@/lib/whatsapp";
 import {
   deleteProductAction,
@@ -54,6 +61,8 @@ interface FormState {
   is_featured: boolean;
   is_active: boolean;
   images: ProductImage[];
+  optionsText: string; // formato: "Etiqueta: valor1, valor2" por línea
+  video_url: string;
 }
 
 interface CategoryFieldProfile {
@@ -143,10 +152,16 @@ function createEmptyForm(categories: Category[]): FormState {
     is_featured: false,
     is_active: true,
     images: [],
+    optionsText: "",
+    video_url: "",
   };
 }
 
 function productToForm(product: Product): FormState {
+  const optionsText = (product.options ?? [])
+    .map((o) => `${o.label}: ${o.values.join(", ")}`)
+    .join("\n");
+
   return {
     id: product.id,
     sku: product.sku,
@@ -166,7 +181,27 @@ function productToForm(product: Product): FormState {
     is_featured: product.is_featured,
     is_active: product.is_active,
     images: product.images ?? [],
+    optionsText,
+    video_url: product.video_url ?? "",
   };
+}
+
+function parseOptionsText(raw: string) {
+  return raw
+    .split("\n")
+    .map((line) => line.trim())
+    .filter(Boolean)
+    .map((line) => {
+      const [labelPart, ...rest] = line.split(":");
+      const label = labelPart?.trim() ?? "";
+      const values = rest
+        .join(":")
+        .split(",")
+        .map((v) => v.trim())
+        .filter(Boolean);
+      return { label, values };
+    })
+    .filter((o) => o.label && o.values.length > 0);
 }
 
 export function ProductsManager({
@@ -182,6 +217,8 @@ export function ProductsManager({
     createEmptyForm(categories)
   );
   const [uploading, setUploading] = useState(false);
+  const [uploadingVideo, setUploadingVideo] = useState(false);
+  const [autoCrop45, setAutoCrop45] = useState(true);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const activeProfile = getCategoryProfile(categories, form.category_id);
 
@@ -207,6 +244,20 @@ export function ProductsManager({
     setModalOpen(true);
   }
 
+  function openDuplicate(product: Product) {
+    const base = productToForm(product);
+    const copySku = `${base.sku}-COPIA`;
+    setForm({
+      ...base,
+      id: undefined,
+      sku: copySku,
+      name: `${base.name} (Copia)`,
+      slug: slugify(`${base.name}-${copySku}`),
+    });
+    setErrorMsg(null);
+    setModalOpen(true);
+  }
+
   async function handleImageUpload(files: FileList | null) {
     if (!files || files.length === 0) return;
     setUploading(true);
@@ -217,7 +268,9 @@ export function ProductsManager({
       const uploaded: ProductImage[] = [];
 
       for (const file of Array.from(files)) {
-        const compressed = await compressImageToWebP(file);
+        const compressed = autoCrop45
+          ? await cropAndCompressImageToWebP(file)
+          : await compressImageToWebP(file);
         const fileName = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}.webp`;
         const filePath = `products/${fileName}`;
 
@@ -254,6 +307,44 @@ export function ProductsManager({
       );
     } finally {
       setUploading(false);
+    }
+  }
+
+  async function handleVideoUpload(files: FileList | null) {
+    const file = files?.[0];
+    if (!file) return;
+    if (file.size > 25 * 1024 * 1024) {
+      setErrorMsg("El video no debe superar los 25 MB.");
+      return;
+    }
+
+    setUploadingVideo(true);
+    setErrorMsg(null);
+    try {
+      const supabase = createClient();
+      const ext = file.name.split(".").pop()?.toLowerCase() || "mp4";
+      const filePath = `videos/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
+
+      const { error: uploadError } = await supabase.storage
+        .from("jewelry-images")
+        .upload(filePath, file, {
+          contentType: file.type || "video/mp4",
+          upsert: true,
+        });
+
+      if (uploadError) throw new Error(uploadError.message);
+
+      const {
+        data: { publicUrl },
+      } = supabase.storage.from("jewelry-images").getPublicUrl(filePath);
+
+      setForm((prev) => ({ ...prev, video_url: publicUrl }));
+    } catch (err) {
+      setErrorMsg(
+        err instanceof Error ? err.message : "No se pudo subir el video."
+      );
+    } finally {
+      setUploadingVideo(false);
     }
   }
 
@@ -310,6 +401,8 @@ export function ProductsManager({
         is_featured: form.is_featured,
         is_active: form.is_active,
         images: form.images,
+        options: parseOptionsText(form.optionsText),
+        video_url: form.video_url || null,
       });
 
       if (!res.ok) {
@@ -401,9 +494,15 @@ export function ProductsManager({
                   <span className="font-mono text-[11px] text-[var(--gold-primary)]">
                     {product.sku}
                   </span>
-                  <span className="text-xs font-bold text-[var(--gold-light)]">
-                    {formatPrice(product.price, product.show_price)}
-                  </span>
+                  <div className="flex items-center gap-2">
+                    <span className="inline-flex items-center gap-1 text-[11px] text-zinc-400">
+                      <MessageCircle className="h-3 w-3 text-[var(--gold-primary)]" />
+                      {product.inquiry_count ?? 0}
+                    </span>
+                    <span className="text-xs font-bold text-[var(--gold-light)]">
+                      {formatPrice(product.price, product.show_price)}
+                    </span>
+                  </div>
                 </div>
 
                 <h2 className="truncate text-sm font-semibold text-white">
@@ -484,6 +583,14 @@ export function ProductsManager({
               <div className="flex items-center gap-1.5">
                 <button
                   type="button"
+                  onClick={() => openDuplicate(product)}
+                  title="Duplicar joya"
+                  className="inline-flex items-center gap-1 rounded-lg border border-white/15 bg-white/5 px-2 py-1 text-xs text-zinc-300 hover:border-[var(--gold-primary)]"
+                >
+                  <Copy className="h-3.5 w-3.5" />
+                </button>
+                <button
+                  type="button"
                   onClick={() => openEdit(product)}
                   className="inline-flex items-center gap-1 rounded-lg border border-white/15 bg-white/5 px-2.5 py-1 text-xs text-zinc-200 hover:border-[var(--gold-primary)]"
                 >
@@ -526,9 +633,20 @@ export function ProductsManager({
             >
               {/* Subida de fotos desde celular */}
               <div>
-                <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-[var(--gold-primary)]">
-                  Fotografías (la primera es portada)
-                </label>
+                <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2">
+                  <label className="text-xs font-semibold uppercase tracking-wider text-[var(--gold-primary)]">
+                    Fotografías (la primera es portada)
+                  </label>
+                  <label className="inline-flex items-center gap-1.5 text-[11px] text-zinc-300">
+                    <input
+                      type="checkbox"
+                      checked={autoCrop45}
+                      onChange={(e) => setAutoCrop45(e.target.checked)}
+                      className="accent-[var(--gold-primary)]"
+                    />
+                    Recorte automático 4:5
+                  </label>
+                </div>
 
                 <div className="flex flex-wrap gap-2">
                   {form.images.map((img, idx) => (
@@ -798,6 +916,70 @@ export function ProductsManager({
                 />
               </div>
 
+              {/* Variantes seleccionables por el cliente */}
+              <div>
+                <div className="mb-1 flex items-center justify-between">
+                  <label className="text-xs text-zinc-300">
+                    Opciones elegibles antes de WhatsApp (una por línea)
+                  </label>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setForm((p) => ({
+                        ...p,
+                        optionsText: p.optionsText
+                          ? p.optionsText
+                          : "Color de hilo: Negro, Rojo",
+                      }))
+                    }
+                    className="text-[11px] text-[var(--gold-primary)] hover:underline"
+                  >
+                    + Ejemplo pulsera
+                  </button>
+                </div>
+                <textarea
+                  rows={2}
+                  value={form.optionsText}
+                  onChange={(e) =>
+                    setForm((p) => ({ ...p, optionsText: e.target.value }))
+                  }
+                  placeholder={"Color de hilo: Negro, Rojo\nTalla: 6, 7, 8"}
+                  className="w-full rounded-xl border border-white/15 bg-black/60 p-3 text-xs text-white focus:border-[var(--gold-primary)] focus:outline-none"
+                />
+              </div>
+
+              {/* Video corto opcional */}
+              <div>
+                <label className="mb-1 block text-xs text-zinc-300">
+                  Video corto (opcional, máx. 25 MB)
+                </label>
+                <div className="flex gap-2">
+                  <input
+                    value={form.video_url}
+                    onChange={(e) =>
+                      setForm((p) => ({ ...p, video_url: e.target.value }))
+                    }
+                    placeholder="https://... o sube un video MP4"
+                    className="h-10 flex-1 rounded-xl border border-white/15 bg-black/60 px-3 text-xs text-white focus:border-[var(--gold-primary)] focus:outline-none"
+                  />
+                  <label className="inline-flex h-10 cursor-pointer items-center gap-1.5 rounded-xl border border-[var(--gold-primary)]/40 bg-black/50 px-3 text-xs font-semibold text-[var(--gold-light)] hover:bg-black/70">
+                    {uploadingVideo ? (
+                      <Loader2 className="h-4 w-4 animate-spin" />
+                    ) : (
+                      <Film className="h-4 w-4 text-[var(--gold-primary)]" />
+                    )}
+                    <span>{uploadingVideo ? "Subiendo" : "Subir"}</span>
+                    <input
+                      type="file"
+                      accept="video/mp4,video/webm,video/quicktime"
+                      disabled={uploadingVideo}
+                      onChange={(e) => handleVideoUpload(e.target.files)}
+                      className="hidden"
+                    />
+                  </label>
+                </div>
+              </div>
+
               <div className="flex flex-wrap gap-4 text-xs text-zinc-200">
                 <label className="flex items-center gap-2">
                   <input
@@ -842,7 +1024,7 @@ export function ProductsManager({
 
               <button
                 type="submit"
-                disabled={isPending || uploading}
+                disabled={isPending || uploading || uploadingVideo}
                 className="flex min-h-[46px] w-full items-center justify-center rounded-xl gold-button text-sm font-bold disabled:opacity-60"
               >
                 {isPending ? "Guardando..." : "Guardar Joya"}

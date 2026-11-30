@@ -11,6 +11,11 @@ export interface ProductImage {
   order: number;
 }
 
+export interface ProductOption {
+  label: string;
+  values: string[];
+}
+
 export interface Category {
   id: number;
   name: string;
@@ -39,6 +44,9 @@ export interface Product {
   is_featured: boolean;
   is_active: boolean;
   images: ProductImage[];
+  options?: ProductOption[];
+  video_url?: string | null;
+  inquiry_count?: number;
   created_at: string;
   updated_at: string;
 }
