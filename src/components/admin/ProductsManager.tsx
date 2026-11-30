@@ -56,14 +56,83 @@ interface FormState {
   images: ProductImage[];
 }
 
+interface CategoryFieldProfile {
+  skuPrefix: string;
+  dimensionsLabel: string;
+  dimensionsPlaceholder: string;
+  stoneLabel: string;
+  stonePlaceholder: string;
+  materialSuggestions: string[];
+}
+
+const CATEGORY_PROFILES: Record<string, CategoryFieldProfile> = {
+  anillos: {
+    skuPrefix: "LS-AN-",
+    dimensionsLabel: "Talla del anillo / Ancho",
+    dimensionsPlaceholder: "Talla 7 (ajustable 6-8)",
+    stoneLabel: "Piedra / Engaste",
+    stonePlaceholder: "Zirconia Suiza / Esmeralda / Sin piedra",
+    materialSuggestions: ["Oro 18k Italiano", "Oro Amarillo 18k", "Oro Blanco 18k", "Plata Ley 925"],
+  },
+  cadenas: {
+    skuPrefix: "LS-CA-",
+    dimensionsLabel: "Largo y grosor (cm / mm)",
+    dimensionsPlaceholder: "50 cm × 3.2 mm",
+    stoneLabel: "Tejido / Broche",
+    stonePlaceholder: "Tejido Chino / Cartier • Broche mosquetón",
+    materialSuggestions: ["Oro 18k Italiano", "Oro Amarillo 18k", "Plata Ley 925"],
+  },
+  pulseras: {
+    skuPrefix: "LS-PU-",
+    dimensionsLabel: "Largo / Ajuste",
+    dimensionsPlaceholder: "Ajustable (15 cm - 21 cm)",
+    stoneLabel: "Tejido / Dije / Balines",
+    stonePlaceholder: "Macramé Negro • Balines diamantados",
+    materialSuggestions: ["Oro 18k y Tejido Macramé Negro", "Oro 18k y Tejido Macramé Rojo", "Oro 18k Italiano", "Plata Ley 925"],
+  },
+  aretes: {
+    skuPrefix: "LS-AR-",
+    dimensionsLabel: "Tamaño / Diámetro",
+    dimensionsPlaceholder: "8 mm diámetro",
+    stoneLabel: "Cierre / Piedra",
+    stonePlaceholder: "Cierre roscado • Esmeralda / Zirconia",
+    materialSuggestions: ["Oro 18k Italiano", "Oro Amarillo 18k", "Plata Ley 925"],
+  },
+  dijes: {
+    skuPrefix: "LS-DI-",
+    dimensionsLabel: "Alto × Ancho (mm)",
+    dimensionsPlaceholder: "18 mm × 12 mm",
+    stoneLabel: "Diseño / Piedra",
+    stonePlaceholder: "Medalla / Inicial • Microcirconias",
+    materialSuggestions: ["Oro 18k Italiano", "Oro Amarillo 18k", "Plata Ley 925"],
+  },
+};
+
+const DEFAULT_PROFILE: CategoryFieldProfile = {
+  skuPrefix: "LS-JY-",
+  dimensionsLabel: "Medidas / Talla",
+  dimensionsPlaceholder: "Talla 7 / 50 cm / Ajustable",
+  stoneLabel: "Piedra / Detalle",
+  stonePlaceholder: "Esmeralda natural / Balines / Sin piedra",
+  materialSuggestions: ["Oro 18k Italiano", "Oro Amarillo 18k", "Plata Ley 925"],
+};
+
+function getCategoryProfile(categories: Category[], categoryId: string): CategoryFieldProfile {
+  const cat = categories.find((c) => String(c.id) === categoryId);
+  if (!cat) return DEFAULT_PROFILE;
+  return CATEGORY_PROFILES[cat.slug.toLowerCase()] ?? DEFAULT_PROFILE;
+}
+
 function createEmptyForm(categories: Category[]): FormState {
+  const firstId = categories[0] ? String(categories[0].id) : "";
+  const profile = getCategoryProfile(categories, firstId);
   return {
-    sku: "",
+    sku: profile.skuPrefix,
     name: "",
     slug: "",
-    category_id: categories[0] ? String(categories[0].id) : "",
+    category_id: firstId,
     description: "",
-    material: "Oro Amarillo 18k",
+    material: profile.materialSuggestions[0] ?? "Oro 18k Italiano",
     purity: "750",
     weight_grams: "",
     dimensions: "",
@@ -114,6 +183,7 @@ export function ProductsManager({
   );
   const [uploading, setUploading] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const activeProfile = getCategoryProfile(categories, form.category_id);
 
   const filtered = initialProducts.filter((p) => {
     const q = search.trim().toLowerCase();
@@ -557,9 +627,20 @@ export function ProductsManager({
                   </label>
                   <select
                     value={form.category_id}
-                    onChange={(e) =>
-                      setForm((p) => ({ ...p, category_id: e.target.value }))
-                    }
+                    onChange={(e) => {
+                      const nextId = e.target.value;
+                      const nextProfile = getCategoryProfile(categories, nextId);
+                      setForm((p) => {
+                        const isPrefixOnly =
+                          !p.id &&
+                          (!p.sku || /^LS-[A-Z]{2}-$/.test(p.sku.trim()));
+                        return {
+                          ...p,
+                          category_id: nextId,
+                          sku: isPrefixOnly ? nextProfile.skuPrefix : p.sku,
+                        };
+                      });
+                    }}
                     className="h-10 w-full rounded-xl border border-white/15 bg-black/60 px-3 text-white focus:border-[var(--gold-primary)] focus:outline-none"
                   >
                     <option value="">Sin categoría</option>
@@ -581,9 +662,21 @@ export function ProductsManager({
                     onChange={(e) =>
                       setForm((p) => ({ ...p, material: e.target.value }))
                     }
-                    placeholder="Oro Amarillo 18k"
+                    placeholder={activeProfile.materialSuggestions[0]}
                     className="h-10 w-full rounded-xl border border-white/15 bg-black/60 px-3 text-white focus:border-[var(--gold-primary)] focus:outline-none"
                   />
+                  <div className="mt-1.5 flex flex-wrap gap-1">
+                    {activeProfile.materialSuggestions.map((mat) => (
+                      <button
+                        key={mat}
+                        type="button"
+                        onClick={() => setForm((p) => ({ ...p, material: mat }))}
+                        className="rounded-md border border-[var(--gold-muted)]/35 bg-black/50 px-1.5 py-0.5 text-[10px] text-[var(--gold-light)] hover:border-[var(--gold-primary)]"
+                      >
+                        {mat}
+                      </button>
+                    ))}
+                  </div>
                 </div>
 
                 <div>
@@ -619,28 +712,28 @@ export function ProductsManager({
 
                 <div>
                   <label className="mb-1 block text-xs text-zinc-300">
-                    Medidas / Talla
+                    {activeProfile.dimensionsLabel}
                   </label>
                   <input
                     value={form.dimensions}
                     onChange={(e) =>
                       setForm((p) => ({ ...p, dimensions: e.target.value }))
                     }
-                    placeholder="Talla 7 / 50 cm"
+                    placeholder={activeProfile.dimensionsPlaceholder}
                     className="h-10 w-full rounded-xl border border-white/15 bg-black/60 px-3 text-white focus:border-[var(--gold-primary)] focus:outline-none"
                   />
                 </div>
 
                 <div>
                   <label className="mb-1 block text-xs text-zinc-300">
-                    Piedra / Detalle
+                    {activeProfile.stoneLabel}
                   </label>
                   <input
                     value={form.stone}
                     onChange={(e) =>
                       setForm((p) => ({ ...p, stone: e.target.value }))
                     }
-                    placeholder="Esmeralda natural / Sin piedra"
+                    placeholder={activeProfile.stonePlaceholder}
                     className="h-10 w-full rounded-xl border border-white/15 bg-black/60 px-3 text-white focus:border-[var(--gold-primary)] focus:outline-none"
                   />
                 </div>

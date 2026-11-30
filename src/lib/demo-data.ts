@@ -53,9 +53,9 @@ export const DEFAULT_THEME_CONFIG: ThemeConfig = {
   bgSurface: THEME_PRESETS["classic-gold"].bgSurface,
   cardLayout: "grid-2",
   heroEyebrow: "Alta Joyería",
-  heroTitle: "Elegancia en Negro & Oro",
+  heroTitle: "Joyas que hablan por ti 💎",
   heroSubtitle:
-    "Piezas seleccionadas en oro de 18k y plata ley 925 con asesoría directa y envíos asegurados.",
+    "Oro 18k 🇮🇹 • Piezas únicas\n🎁 Detalles para momentos especiales.\n✈️ Envíos Nacionales - Internacionales",
   promoBanner: "Envíos asegurados a todo el país • Atención personalizada por WhatsApp",
   instagramUrl: "https://instagram.com/la_s_joyeria",
   tiktokUrl: "https://www.tiktok.com/@la_s_joyeria",
