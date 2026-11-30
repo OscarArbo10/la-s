@@ -598,7 +598,9 @@ export function ProductsManager({
                       setForm((p) => ({
                         ...p,
                         name: e.target.value,
-                        slug: p.id ? p.slug : slugify(e.target.value),
+                        slug: p.id
+                          ? p.slug
+                          : slugify(`${e.target.value}-${p.sku}`),
                       }))
                     }
                     placeholder="Anillo Solitario Imperial"
@@ -614,7 +616,13 @@ export function ProductsManager({
                     required
                     value={form.sku}
                     onChange={(e) =>
-                      setForm((p) => ({ ...p, sku: e.target.value }))
+                      setForm((p) => ({
+                        ...p,
+                        sku: e.target.value,
+                        slug: p.id
+                          ? p.slug
+                          : slugify(`${p.name}-${e.target.value}`),
+                      }))
                     }
                     placeholder="LS-AN-001"
                     className="h-10 w-full rounded-xl border border-white/15 bg-black/60 px-3 font-mono uppercase text-white focus:border-[var(--gold-primary)] focus:outline-none"

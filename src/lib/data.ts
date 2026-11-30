@@ -63,11 +63,11 @@ export async function getCategories(includeInactive = false): Promise<Category[]
 
     const { data, error } = await query;
     if (error || !data) {
-      return DEMO_CATEGORIES;
+      return [];
     }
     return data as Category[];
   } catch {
-    return DEMO_CATEGORIES;
+    return [];
   }
 }
 
@@ -92,7 +92,7 @@ export async function getProducts(includeInactive = false): Promise<Product[]> {
 
     const { data, error } = await query;
     if (error || !data) {
-      return DEMO_PRODUCTS;
+      return [];
     }
 
     return (data as Product[]).map((item) => ({
@@ -102,7 +102,7 @@ export async function getProducts(includeInactive = false): Promise<Product[]> {
       images: Array.isArray(item.images) ? item.images : [],
     }));
   } catch {
-    return DEMO_PRODUCTS;
+    return [];
   }
 }
 

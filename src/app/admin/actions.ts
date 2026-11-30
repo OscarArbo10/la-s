@@ -90,16 +90,40 @@ export interface ProductInput {
   images: ProductImage[];
 }
 
+const HEX_COLOR_RE = /^#[0-9a-fA-F]{6}$/;
+
 export async function upsertProductAction(input: ProductInput) {
   const { supabase } = await requireAdmin();
 
+  const sku = input.sku.trim().toUpperCase();
+  const name = input.name.trim();
+  const material = input.material.trim();
+
+  if (!sku || !name || !material) {
+    return { ok: false, error: "Nombre, código SKU y material son obligatorios." };
+  }
+
+  if (
+    input.price !== null &&
+    (!Number.isFinite(input.price) || input.price < 0)
+  ) {
+    return { ok: false, error: "El precio debe ser un número mayor o igual a 0." };
+  }
+
+  if (
+    input.weight_grams !== null &&
+    (!Number.isFinite(input.weight_grams) || input.weight_grams < 0)
+  ) {
+    return { ok: false, error: "El peso debe ser un número mayor o igual a 0." };
+  }
+
   const payload = {
-    sku: input.sku.trim().toUpperCase(),
-    name: input.name.trim(),
+    sku,
+    name,
     slug: input.slug.trim(),
     category_id: input.category_id,
     description: input.description?.trim() || null,
-    material: input.material.trim(),
+    material,
     purity: input.purity?.trim() || null,
     weight_grams: input.weight_grams,
     dimensions: input.dimensions?.trim() || null,
@@ -146,6 +170,23 @@ export async function quickUpdateProductAction(
 
 export async function deleteProductAction(id: number) {
   const { supabase } = await requireAdmin();
+
+  const { data: existing } = await supabase
+    .from("products")
+    .select("images")
+    .eq("id", id)
+    .maybeSingle();
+
+  const paths = Array.isArray(existing?.images)
+    ? (existing.images as ProductImage[])
+        .map((img) => img.path)
+        .filter((p): p is string => Boolean(p && !p.startsWith("/")))
+    : [];
+
+  if (paths.length > 0) {
+    await supabase.storage.from("jewelry-images").remove(paths);
+  }
+
   const { error } = await supabase.from("products").delete().eq("id", id);
   if (error) return { ok: false, error: error.message };
 
@@ -206,6 +247,17 @@ export async function updateSiteSettingsAction(input: {
   theme_config: ThemeConfig;
 }) {
   const { supabase } = await requireAdmin();
+
+  const colors = [
+    input.theme_config.accentGold,
+    input.theme_config.accentGoldLight,
+    input.theme_config.accentGoldMuted,
+    input.theme_config.bgPrimary,
+    input.theme_config.bgSurface,
+  ];
+  if (colors.some((c) => !HEX_COLOR_RE.test(c))) {
+    return { ok: false, error: "Formato de color hexadecimal inválido." };
+  }
 
   const { error } = await supabase.from("site_settings").upsert({
     id: 1,
