@@ -58,6 +58,130 @@ export function DiamondFacet({
   );
 }
 
+export function HeroJewelryBackdrop() {
+  return (
+    <div
+      aria-hidden="true"
+      className="pointer-events-none absolute inset-0 flex items-start justify-center overflow-hidden pt-4 sm:pt-6"
+    >
+      {/* Resplandor dorado radial suave */}
+      <motion.div
+        animate={{ scale: [0.95, 1.08, 0.95], opacity: [0.35, 0.6, 0.35] }}
+        transition={{ duration: 6, repeat: Infinity, ease: "easeInOut" }}
+        className="absolute top-6 h-72 w-72 sm:h-96 sm:w-96 rounded-full bg-[radial-gradient(circle,rgba(229,184,59,0.22)_0%,rgba(229,184,59,0.06)_45%,transparent_72%)] blur-2xl"
+      />
+
+      {/* Rayos de luz giratorios muy sutiles */}
+      <motion.div
+        animate={{ rotate: 360 }}
+        transition={{ duration: 48, repeat: Infinity, ease: "linear" }}
+        className="absolute -top-6 h-80 w-80 sm:h-[420px] sm:w-[420px] opacity-25"
+        style={{
+          background:
+            "conic-gradient(from 0deg, transparent 0deg, rgba(255,240,179,0.22) 15deg, transparent 35deg, transparent 90deg, rgba(229,184,59,0.2) 108deg, transparent 130deg, transparent 180deg, rgba(255,240,179,0.22) 195deg, transparent 215deg, transparent 270deg, rgba(229,184,59,0.2) 288deg, transparent 310deg)",
+          maskImage: "radial-gradient(circle, black 20%, transparent 68%)",
+          WebkitMaskImage: "radial-gradient(circle, black 20%, transparent 68%)",
+        }}
+      />
+
+      {/* Gran Joya (Diamante Solitario Facetado) animada en el fondo */}
+      <motion.svg
+        viewBox="0 0 260 240"
+        fill="none"
+        animate={{
+          y: [0, -10, 0],
+          scale: [1, 1.035, 1],
+          rotate: [-1.5, 1.5, -1.5],
+        }}
+        transition={{ duration: 7.5, repeat: Infinity, ease: "easeInOut" }}
+        className="relative h-64 w-72 sm:h-80 sm:w-88 opacity-25 drop-shadow-[0_0_24px_rgba(229,184,59,0.35)]"
+      >
+        {/* Anillo orbital exterior */}
+        <circle
+          cx="130"
+          cy="118"
+          r="102"
+          stroke="url(#heroRingGrad)"
+          strokeWidth="0.75"
+          strokeDasharray="3 6"
+          opacity="0.55"
+        />
+        <circle
+          cx="130"
+          cy="118"
+          r="84"
+          stroke="url(#heroRingGrad)"
+          strokeWidth="0.6"
+          opacity="0.35"
+        />
+
+        {/* Silueta de Diamante Talla Brillante */}
+        <polygon
+          points="72,56 188,56 226,102 130,206 34,102"
+          fill="url(#heroDiamondFill)"
+          stroke="url(#heroDiamondStroke)"
+          strokeWidth="1.4"
+          strokeLinejoin="round"
+        />
+
+        {/* Corona y facetas internas */}
+        <line x1="34" y1="102" x2="226" y2="102" stroke="rgba(255,240,179,0.75)" strokeWidth="1" />
+        <polyline
+          points="72,56 98,102 130,206 162,102 188,56"
+          stroke="rgba(255,240,179,0.65)"
+          strokeWidth="1"
+          strokeLinejoin="round"
+        />
+        <polyline
+          points="98,102 130,56 162,102"
+          stroke="rgba(255,255,255,0.8)"
+          strokeWidth="1"
+          strokeLinejoin="round"
+        />
+        <polyline
+          points="72,56 58,102 130,206 202,102 188,56"
+          stroke="rgba(229,184,59,0.5)"
+          strokeWidth="0.8"
+          strokeLinejoin="round"
+        />
+
+        {/* Destellos cristalinos en vértices */}
+        <motion.g
+          animate={{ opacity: [0.3, 1, 0.3], scale: [0.8, 1.2, 0.8] }}
+          transition={{ duration: 2.8, repeat: Infinity, ease: "easeInOut" }}
+          style={{ transformOrigin: "188px 56px" }}
+        >
+          <path d="M188 44V68M176 56H200" stroke="#FFF8D6" strokeWidth="1.5" strokeLinecap="round" />
+        </motion.g>
+        <motion.g
+          animate={{ opacity: [0.2, 0.95, 0.2], scale: [0.85, 1.15, 0.85] }}
+          transition={{ duration: 3.6, delay: 1.1, repeat: Infinity, ease: "easeInOut" }}
+          style={{ transformOrigin: "34px 102px" }}
+        >
+          <path d="M34 92V112M24 102H44" stroke="#FFF0B3" strokeWidth="1.3" strokeLinecap="round" />
+        </motion.g>
+
+        <defs>
+          <linearGradient id="heroDiamondFill" x1="34" y1="56" x2="226" y2="206" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stopColor="#FFF8D6" stopOpacity="0.28" />
+            <stop offset="45%" stopColor="#E5B83B" stopOpacity="0.14" />
+            <stop offset="100%" stopColor="#8C6214" stopOpacity="0.06" />
+          </linearGradient>
+          <linearGradient id="heroDiamondStroke" x1="34" y1="56" x2="226" y2="206" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stopColor="#FFFFFF" />
+            <stop offset="50%" stopColor="#FFF0B3" />
+            <stop offset="100%" stopColor="#E5B83B" />
+          </linearGradient>
+          <linearGradient id="heroRingGrad" x1="28" y1="16" x2="232" y2="220" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stopColor="#FFF0B3" />
+            <stop offset="100%" stopColor="#8C6214" />
+          </linearGradient>
+        </defs>
+      </motion.svg>
+    </div>
+  );
+}
+
 export function FiligreeDivider({ className = "" }: { className?: string }) {
   return (
     <div
