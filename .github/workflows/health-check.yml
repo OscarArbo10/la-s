@@ -1,0 +1,14 @@
+name: Health Check Diario
+
+on:
+  schedule:
+    - cron: "0 13 * * *"
+  workflow_dispatch:
+
+jobs:
+  health-check:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Verificar tienda y conexión a Supabase
+        run: |
+          curl -fsS --max-time 15 "https://joyeria-la-s.vercel.app/api/health"
