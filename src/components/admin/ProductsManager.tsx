@@ -132,11 +132,43 @@ function getCategoryProfile(categories: Category[], categoryId: string): Categor
   return CATEGORY_PROFILES[cat.slug.toLowerCase()] ?? DEFAULT_PROFILE;
 }
 
-function createEmptyForm(categories: Category[]): FormState {
+function generateNextSku(
+  products: Product[],
+  categories: Category[],
+  categoryId: string
+): string {
+  const prefix = getCategoryProfile(categories, categoryId).skuPrefix;
+  const existingSet = new Set(products.map((p) => p.sku.toUpperCase()));
+  const pattern = new RegExp(`^${prefix}(\\d+)$`, "i");
+  let maxNum = 0;
+
+  for (const p of products) {
+    const match = p.sku.match(pattern);
+    if (match) {
+      const n = Number(match[1]);
+      if (Number.isFinite(n) && n > maxNum) {
+        maxNum = n;
+      }
+    }
+  }
+
+  let next = maxNum + 1;
+  let candidate = `${prefix}${String(next).padStart(3, "0")}`;
+  while (existingSet.has(candidate.toUpperCase())) {
+    next += 1;
+    candidate = `${prefix}${String(next).padStart(3, "0")}`;
+  }
+  return candidate;
+}
+
+function createEmptyForm(
+  categories: Category[],
+  products: Product[]
+): FormState {
   const firstId = categories[0] ? String(categories[0].id) : "";
   const profile = getCategoryProfile(categories, firstId);
   return {
-    sku: profile.skuPrefix,
+    sku: generateNextSku(products, categories, firstId),
     name: "",
     slug: "",
     category_id: firstId,
@@ -214,8 +246,9 @@ export function ProductsManager({
   const [search, setSearch] = useState("");
   const [modalOpen, setModalOpen] = useState(openNewInitially);
   const [form, setForm] = useState<FormState>(() =>
-    createEmptyForm(categories)
+    createEmptyForm(categories, initialProducts)
   );
+  const [skuTouched, setSkuTouched] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [uploadingVideo, setUploadingVideo] = useState(false);
   const [autoCrop45, setAutoCrop45] = useState(true);
@@ -233,20 +266,26 @@ export function ProductsManager({
   });
 
   function openCreate() {
-    setForm(createEmptyForm(categories));
+    setForm(createEmptyForm(categories, initialProducts));
+    setSkuTouched(false);
     setErrorMsg(null);
     setModalOpen(true);
   }
 
   function openEdit(product: Product) {
     setForm(productToForm(product));
+    setSkuTouched(true);
     setErrorMsg(null);
     setModalOpen(true);
   }
 
   function openDuplicate(product: Product) {
     const base = productToForm(product);
-    const copySku = `${base.sku}-COPIA`;
+    const copySku = generateNextSku(
+      initialProducts,
+      categories,
+      base.category_id
+    );
     setForm({
       ...base,
       id: undefined,
@@ -254,6 +293,7 @@ export function ProductsManager({
       name: `${base.name} (Copia)`,
       slug: slugify(`${base.name}-${copySku}`),
     });
+    setSkuTouched(false);
     setErrorMsg(null);
     setModalOpen(true);
   }
@@ -374,13 +414,16 @@ export function ProductsManager({
     e.preventDefault();
     setErrorMsg(null);
 
-    if (!form.name.trim() || !form.sku.trim() || !form.material.trim()) {
-      setErrorMsg("Nombre, Código SKU y Material son obligatorios.");
+    if (!form.name.trim() || !form.material.trim()) {
+      setErrorMsg("Nombre y Material son obligatorios.");
       return;
     }
 
     const computedSlug =
-      form.slug.trim() || slugify(`${form.name}-${form.sku}`);
+      form.slug.trim() ||
+      (form.sku.trim()
+        ? slugify(`${form.name}-${form.sku}`)
+        : slugify(form.name));
 
     startTransition(async () => {
       const res = await upsertProductAction({
@@ -728,23 +771,29 @@ export function ProductsManager({
 
                 <div>
                   <label className="mb-1 block text-xs text-zinc-300">
-                    Código SKU *
+                    Código de referencia (automático)
                   </label>
                   <input
-                    required
                     value={form.sku}
-                    onChange={(e) =>
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      setSkuTouched(val.trim().length > 0);
                       setForm((p) => ({
                         ...p,
-                        sku: e.target.value,
+                        sku: val,
                         slug: p.id
                           ? p.slug
-                          : slugify(`${p.name}-${e.target.value}`),
-                      }))
-                    }
-                    placeholder="LS-AN-001"
+                          : val.trim()
+                            ? slugify(`${p.name}-${val}`)
+                            : slugify(p.name),
+                      }));
+                    }}
+                    placeholder="Se genera automático al guardar"
                     className="h-10 w-full rounded-xl border border-white/15 bg-black/60 px-3 font-mono uppercase text-white focus:border-[var(--gold-primary)] focus:outline-none"
                   />
+                  <p className="mt-1 text-[11px] text-zinc-500">
+                    Se genera solo según la categoría. Puedes dejarlo así o vaciarlo.
+                  </p>
                 </div>
 
                 <div>
@@ -755,15 +804,21 @@ export function ProductsManager({
                     value={form.category_id}
                     onChange={(e) => {
                       const nextId = e.target.value;
-                      const nextProfile = getCategoryProfile(categories, nextId);
+                      const autoSku = generateNextSku(
+                        initialProducts,
+                        categories,
+                        nextId
+                      );
                       setForm((p) => {
-                        const isPrefixOnly =
-                          !p.id &&
-                          (!p.sku || /^LS-[A-Z]{2}-$/.test(p.sku.trim()));
+                        const nextSku = !p.id && !skuTouched ? autoSku : p.sku;
                         return {
                           ...p,
                           category_id: nextId,
-                          sku: isPrefixOnly ? nextProfile.skuPrefix : p.sku,
+                          sku: nextSku,
+                          slug:
+                            !p.id && p.name.trim()
+                              ? slugify(`${p.name}-${nextSku}`)
+                              : p.slug,
                         };
                       });
                     }}
