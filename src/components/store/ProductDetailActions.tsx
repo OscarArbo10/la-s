@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Check, MessageCircle, Plus, Ruler } from "lucide-react";
+import { Check, MessageCircle, Plus } from "lucide-react";
 import type { Product, SiteSettings } from "@/types/database";
 import {
   buildProductWhatsAppUrl,
@@ -9,7 +9,6 @@ import {
 } from "@/lib/whatsapp";
 import { useInquiryBag } from "./InquiryBagContext";
 import { ShareButton } from "./ShareButton";
-import { SizeGuideModal } from "./SizeGuideModal";
 
 export function ProductDetailActions({
   product,
@@ -21,7 +20,6 @@ export function ProductDetailActions({
   siteUrl: string;
 }) {
   const { hasItem, toggleItem } = useInquiryBag();
-  const [guideOpen, setGuideOpen] = useState(false);
 
   const options = product.options ?? [];
   const [selectedOptions, setSelectedOptions] = useState<Record<string, string>>(
@@ -92,7 +90,7 @@ export function ProductDetailActions({
         <span>Consultar por WhatsApp</span>
       </a>
 
-      <div className="grid grid-cols-3 gap-2">
+      <div className="grid grid-cols-2 gap-2">
         <button
           type="button"
           onClick={() => toggleItem(product)}
@@ -113,15 +111,6 @@ export function ProductDetailActions({
           )}
         </button>
 
-        <button
-          type="button"
-          onClick={() => setGuideOpen(true)}
-          className="flex min-h-[42px] items-center justify-center gap-1 rounded-xl border border-white/15 bg-white/5 px-2 text-xs font-semibold text-zinc-200 hover:border-[var(--gold-primary)]/50"
-        >
-          <Ruler className="h-3.5 w-3.5 text-[var(--gold-primary)]" />
-          Tallas
-        </button>
-
         <ShareButton
           title={product.name}
           text={`${product.name} — ${settings.store_name}`}
@@ -129,18 +118,6 @@ export function ProductDetailActions({
           className="px-2"
         />
       </div>
-
-      <SizeGuideModal
-        open={guideOpen}
-        onClose={() => setGuideOpen(false)}
-        initialTab={
-          product.category?.slug === "anillos"
-            ? "anillos"
-            : product.category?.slug === "cadenas"
-              ? "cadenas"
-              : "pulseras"
-        }
-      />
     </div>
   );
 }
