@@ -103,7 +103,7 @@ export function JewelryBottomSheet({
           </div>
 
           <div className="overflow-y-auto px-4 pb-6 pt-4 space-y-4">
-            <div className="relative h-64 sm:h-72 w-full overflow-hidden rounded-2xl border border-[var(--gold-muted)]/40 bg-black">
+            <div className="relative h-[58vh] min-h-[380px] max-h-[560px] w-full overflow-hidden rounded-2xl border border-[var(--gold-muted)]/40 bg-black">
               {showVideo && product.video_url ? (
                 <video
                   src={product.video_url}
@@ -120,7 +120,7 @@ export function JewelryBottomSheet({
                   alt={product.name}
                   fill
                   sizes="(max-width: 640px) 100vw, 512px"
-                  className="object-contain p-1"
+                  className="object-contain"
                 />
               ) : (
                 <div className="flex h-full w-full flex-col items-center justify-center bg-[radial-gradient(circle_at_center,rgba(229,184,59,0.2),transparent_70%)]">
