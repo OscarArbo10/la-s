@@ -64,7 +64,7 @@ export const DEFAULT_THEME_CONFIG: ThemeConfig = {
 export const DEMO_SETTINGS: SiteSettings = {
   id: 1,
   store_name: "Joyería La S",
-  whatsapp_number: "573001234567",
+  whatsapp_number: "573214686288",
   whatsapp_greeting: "Hola Joyería La S ✨, me interesa esta joya:",
   theme_config: DEFAULT_THEME_CONFIG,
   updated_at: "2026-11-25T00:00:00.000Z",
